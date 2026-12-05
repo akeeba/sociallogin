@@ -15,6 +15,7 @@ use Joomla\Application\AbstractApplication;
 use Joomla\CMS\Authentication\Authentication;
 use Joomla\CMS\Authentication\AuthenticationResponse;
 use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Event\User\AfterLoginEvent;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\Language\Text;
@@ -798,9 +799,27 @@ trait LoginTrait
 			$options['user']         = $user;
 			$options['responseType'] = $response->type;
 
-			// The user is successfully logged in. Run the after login events
-			$fakeSubject = [];
-			$this->runPlugins('onUserAfterLogin', [$options, $fakeSubject]);
+			/**
+			 * The user is successfully logged in. Run the after login events.
+			 *
+			 * Joomla's "Remember Me" cookie is created by plg_authentication_cookie in its onUserAfterLogin handler.
+			 * Joomla only loads the authentication plugins inside its own login flow (Authentication::authenticate),
+			 * so we have to load them ourselves; otherwise the cookie is never created, even with 'remember' set.
+			 * The cookie plugin's handler type-hints AfterLoginEvent, so we send the same concrete event class
+			 * Joomla's CMSApplication::login() sends.
+			 */
+			PluginHelper::importPlugin('authentication');
+
+			$this->getDispatcher()->dispatch(
+				'onUserAfterLogin',
+				new AfterLoginEvent(
+					'onUserAfterLogin',
+					[
+						'options' => $options,
+						'subject' => (array) $response,
+					]
+				)
+			);
 
 			return;
 		}
