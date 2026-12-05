@@ -123,8 +123,11 @@ trait ButtonInjection
 	private function getReturnURLFromBackTrace(): ?string
 	{
 		// Joomla stores the intended destination in session when redirecting a guest to the login page.
-		// This takes priority over any static menu item redirect configuration.
-		$sessionData = $this->getApplication()->getUserState('users.login.form.data', []);
+		// This takes priority over any static menu item redirect configuration. Frontend pages may be cached, so there
+		// it must not go into the button; it is applied when the button is clicked (AbstractPlugin::storeReturnURLs).
+		$sessionData = $this->getApplication()->isClient('site')
+			? []
+			: $this->getApplication()->getUserState('users.login.form.data', []);
 
 		if (!empty($sessionData['return']) && Uri::isInternal($sessionData['return']))
 		{

@@ -22,6 +22,34 @@ namespace Joomla\CMS\Application
 
 			public bool $admin = false;
 
+			public $input;
+
+			public array $redirects = [];
+
+			public bool $cacheable = true;
+
+			public array $userState = [];
+
+			public function getUserState($key, $default = null)
+			{
+				return $this->userState[$key] ?? $default;
+			}
+
+			public function getInput()
+			{
+				return $this->input;
+			}
+
+			public function redirect($url, $status = 303)
+			{
+				$this->redirects[] = $url;
+			}
+
+			public function allowCache($allow = null)
+			{
+				return $this->cacheable = $allow ?? $this->cacheable;
+			}
+
 			public function getSession()
 			{
 				return $this->session;
@@ -58,9 +86,19 @@ namespace Akeeba\SocialLogin\Tests\Unit\Fixtures
 	{
 		public array $request = [];
 
+		public function get($name, $default = null, $filter = 'cmd')
+		{
+			return $this->request[$name] ?? $default;
+		}
+
 		public function getString($name, $default = '')
 		{
 			return $this->request[$name] ?? $default;
+		}
+
+		public function getInt($name, $default = 0)
+		{
+			return (int) ($this->request[$name] ?? $default);
 		}
 	}
 }

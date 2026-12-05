@@ -2,6 +2,8 @@
 Akeeba SocialLogin 4.11.2
 ================================================================================
 ~ "Remember social login" is now disabled by default
+# [HIGH] Social logins failed on sites using page caching or a CDN (gh-157)
+# [LOW] Social login from a cached page did not return the user to the page they started from
 # [LOW] Social logins never set the "Remember Me" cookie, and the "Remember social login" option had no effect
 
 Akeeba SocialLogin 4.11.1

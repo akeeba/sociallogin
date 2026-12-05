@@ -34,6 +34,11 @@ already-compromised server can trigger, and findings about debug-only output.
   AJAX method is ever added to a provider plugin, gate the bridge on an explicit allow-list first.
 - The `authenticate` action stays reachable by GET: core-rendered login buttons navigate by URL, and the
   callback is protected by the OAuth `state` parameter. `unlink` and `dontremind` are POST + token.
+- Frontend login buttons point to the provider's com_ajax URL with `akstart=1`, which takes no anti-CSRF token:
+  the page may come from a full page cache (gh-157). That request only creates an OAuth state (and Apple nonce) in
+  the clicking visitor's session and redirects to the provider. Never create session-bound values while rendering a
+  guest page. The `return` and `failure` parameters of that URL are restricted to this site by
+  `Library/Helper/ReturnUrl.php`; do not replace it with `Uri::isInternal()`, which accepts a host prefix of ours.
 - `adminkey` is forwarded in the redirect URL, not validated here. Admin Tools enforces it against the
   request URI, so moving it into the session would silently break that integration. Only a coordinated
   change in Admin Tools can fix the URL transport.

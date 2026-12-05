@@ -1,6 +1,14 @@
 <h3>What's new?</h3>
 
 <p>
+	<strong>Social logins work again on cached pages.</strong>
+	Since version 4.11.1, logging in failed on sites using a page cache or a CDN, because every visitor of a cached page
+	was handed the same one-time security value. This value is now created when the login button is clicked, and users
+	who log in from a cached page are returned to the page they started from. After updating, clear your page cache and
+	CDN cache.
+</p>
+
+<p>
 	<strong>"Remember social login" now works, and is off by default.</strong>
 	Previous versions never set Joomla's "Remember Me" cookie on social logins, whatever this option was set to, so
 	users were logged out when their session ended. When you enable the option, social logins on the front end of your

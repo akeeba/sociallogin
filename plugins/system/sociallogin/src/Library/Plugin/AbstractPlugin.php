@@ -11,6 +11,7 @@ namespace Akeeba\Plugin\System\SocialLogin\Library\Plugin;
 defined('_JEXEC') || die();
 
 use Akeeba\Plugin\System\SocialLogin\Library\Helper\DbQuery;
+use Akeeba\Plugin\System\SocialLogin\Library\Helper\ReturnUrl;
 use Exception;
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Authentication\Authentication;
@@ -233,6 +234,14 @@ abstract class AbstractPlugin extends CMSPlugin implements SubscriberInterface, 
 	{
 		if (!$this->isAllowedInThisApplication())
 		{
+			return;
+		}
+
+		// Is this a click on a login button, as opposed to the callback from the social network?
+		if ($this->getApplication()->getInput()->getInt('akstart', 0) === 1)
+		{
+			$this->startSocialLogin();
+
 			return;
 		}
 
@@ -650,7 +659,7 @@ abstract class AbstractPlugin extends CMSPlugin implements SubscriberInterface, 
 			// The name of the plugin rendering this button. Used for customized JLayouts.
 			'slug'      => $this->integrationName,
 			// The href attribute for the anchor tag.
-			'link'      => $this->getLoginButtonURL(),
+			'link'      => $this->getLoginStartURL($loginURL, $failureURL),
 			// The tooltip of the anchor tag.
 			'tooltip'   => Text::_(sprintf('PLG_SOCIALLOGIN_%s_LOGIN_DESC', $this->integrationName)),
 			// What to put inside the anchor tag. Leave empty to put the image returned by onSocialLoginGetIntegration.
@@ -749,6 +758,115 @@ abstract class AbstractPlugin extends CMSPlugin implements SubscriberInterface, 
 		}
 
 		return $connector->createUrl();
+	}
+
+	/**
+	 * Return the URL to put on the login button.
+	 *
+	 * The social network's authorization URL carries values bound to the current session (the OAuth state, Apple's
+	 * nonce). The frontend's pages may be served from a full page cache or a CDN, giving every visitor the HTML built
+	 * for someone else. Therefore the frontend button points back to our own site, and the authorization URL is only
+	 * created when the button is clicked (see startSocialLogin).
+	 *
+	 * The backend is never cached, so its buttons point straight to the social network.
+	 *
+	 * The return URLs are also part of the button's address, as a visitor of a cached page does not have them in their
+	 * session.
+	 *
+	 * @param   string  $loginURL    Where to go after a successful login
+	 * @param   string  $failureURL  Where to go after a failed login
+	 *
+	 * @return  string
+	 *
+	 * @throws  Exception
+	 * @since   4.11.2
+	 */
+	protected function getLoginStartURL(string $loginURL, string $failureURL): string
+	{
+		if (!$this->getApplication()->isClient('site'))
+		{
+			return $this->getLoginButtonURL();
+		}
+
+		// No anti-CSRF token: a cached page would carry someone else's. The OAuth state protects the callback.
+		$url = Uri::base() . 'index.php?option=com_ajax&group=sociallogin&plugin=' . $this->integrationName
+		       . '&format=raw&akstart=1';
+
+		// A URL outside our site (only an administrator may set one up) is not accepted from the address; see ReturnUrl.
+		if (ReturnUrl::isLocal($loginURL, Uri::base()))
+		{
+			$url .= '&return=' . ReturnUrl::encode($loginURL);
+		}
+
+		if ($failureURL !== $loginURL && ReturnUrl::isLocal($failureURL, Uri::base()))
+		{
+			$url .= '&failure=' . ReturnUrl::encode($failureURL);
+		}
+
+		return $url;
+	}
+
+	/**
+	 * Handle a click on a frontend login button: create the authorization URL, binding its single-use values to the
+	 * visitor's own session, and redirect to the social network.
+	 *
+	 * @return  void
+	 *
+	 * @throws  Exception
+	 * @since   4.11.2
+	 */
+	protected function startSocialLogin(): void
+	{
+		$app = $this->getApplication();
+
+		// The redirection is unique to this visitor; no browser, proxy or CDN may cache it.
+		$app->allowCache(false);
+
+		if (!$this->isProperlySetUp())
+		{
+			$app->redirect(Uri::base());
+
+			return;
+		}
+
+		$this->storeReturnURLs();
+
+		$app->redirect($this->getLoginButtonURL());
+	}
+
+	/**
+	 * Store the return URLs of the clicked login button into the session.
+	 *
+	 * The page the visitor was turned away from, if any, takes priority over the return URL in the button's address.
+	 * Values which are missing, or point outside our site, leave whatever is in the session alone.
+	 *
+	 * @return  void
+	 *
+	 * @since   4.11.2
+	 */
+	private function storeReturnURLs(): void
+	{
+		$input   = $this->getApplication()->getInput();
+		$session = $this->getApplication()->getSession();
+		$return  = ReturnUrl::decode($input->getString('return', ''), Uri::base());
+
+		// Where Joomla wanted to send this visitor when it asked them to log in.
+		$intended = $this->getApplication()->getUserState('users.login.form.data', [])['return'] ?? '';
+
+		if (is_string($intended) && ReturnUrl::isLocal($intended, Uri::base()))
+		{
+			$return = $intended;
+		}
+
+		$failure = ReturnUrl::decode($input->getString('failure', ''), Uri::base()) ?? $return;
+
+		foreach (['loginUrl' => $return, 'failureUrl' => $failure] as $key => $url)
+		{
+			if ($url !== null)
+			{
+				$session->set('plg_sociallogin_' . $this->integrationName . '.' . $key, $url);
+			}
+		}
 	}
 
 	/**
