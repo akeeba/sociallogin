@@ -43,5 +43,6 @@ already-compromised server can trigger, and findings about debug-only output.
   [bundled-dependencies.md](bundled-dependencies.md)) are all intentional.
 - Social-link dedupe (moving an existing link to the current user) and the distinct login-error messages
   are intentional.
-- The "remember me" option in the system plugin defaults to **Yes** to preserve old behaviour. No is the
-  safer default; revisit it for a major release.
+- The "remember me" option in the system plugin (`remember_login`) defaults to **No**. Up to 4.11.1 social
+  logins never created the Remember Me cookie, so No is both the safer default and the one which does not
+  change behaviour on upgrade.

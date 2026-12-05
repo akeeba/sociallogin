@@ -1,4 +1,9 @@
 <?php die(); ?>
+Akeeba SocialLogin 4.11.2
+================================================================================
+~ "Remember social login" is now disabled by default
+# [LOW] Social logins never set the "Remember Me" cookie, and the "Remember social login" option had no effect
+
 Akeeba SocialLogin 4.11.1
 ================================================================================
 + Social logins no longer force "remember me"; it can now be disabled in the system plugin's options
