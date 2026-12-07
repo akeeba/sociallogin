@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectTasksOptions">
     <TaskOptions isEnabled="true">
-      <option name="arguments" value="$FilePath$ --compress --mangle --comments false --output $FileDir$/$FileNameWithoutExtension$.min.js --source-map filename=$FileDir$/$FileNameWithoutExtension$.min.js.map,url=$FileNameWithoutExtension$.min.js.map" />
+      <option name="arguments" value="$FileName$ --compress --mangle --comments false --output $FileNameWithoutExtension$.min.js --source-map filename=$FileNameWithoutExtension$.min.js,url=$FileNameWithoutExtension$.min.js.map" />
       <option name="checkSyntaxErrors" value="true" />
       <option name="description" />
       <option name="exitCodeBehavior" value="ERROR" />
@@ -18,7 +18,7 @@
       <option name="runOnExternalChanges" value="true" />
       <option name="scopeName" value="System Plugin ES6" />
       <option name="trackOnlyRoot" value="true" />
-      <option name="workingDir" value="$ProjectFileDir$" />
+      <option name="workingDir" value="$FileDir$" />
       <envs>
         <env name="NODE_PATH" value="$ProjectFileDir$/../buildfiles/node_modules" />
       </envs>
